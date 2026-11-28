@@ -47,9 +47,9 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-# Version: parsed from common/Version.h by default.
+# Version: parsed from LANMIC_VST_VERSION in common/Version.h by default.
 if [ -z "$VERSION" ]; then
-    VERSION=$(sed -n 's/^#define LANMIC_VERSION "\([0-9][0-9.]*\)".*/\1/p' \
+    VERSION=$(sed -n 's/^#define LANMIC_VST_VERSION "\([0-9][0-9.]*\)".*/\1/p' \
         "$REPO_ROOT/common/Version.h" | head -n 1)
 fi
 [ -n "$VERSION" ] || VERSION="0.1.0"

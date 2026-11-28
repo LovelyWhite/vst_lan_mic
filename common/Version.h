@@ -1,9 +1,13 @@
 #pragma once
 
-// Single source of truth for the product version. Consumed by the firmware
-// (info reply), the VST3 editor credit, vst3/CMakeLists.txt (project VERSION)
-// and the packaging scripts (make_pkg.sh, make_installer.ps1), which parse
-// the quoted string below with sed/Select-String. Keep it numeric with no "v"
-// prefix: those parsers require a digit right after the quote, and the display
-// sites (editor credit, manifest.json) add their own "v".
-#define LANMIC_VERSION "1.1.1"
+// Two independent versions, bumped separately. Keep them numeric with no "v"
+// prefix: the build/packaging scripts parse the quoted strings with
+// sed/Select-String/CMake regexes that require a digit right after the quote;
+// the display sites (editor credit, manifest.json) add their own "v".
+//
+// LANMIC_FW_VERSION: firmware info reply and OTA check; build_firmware.sh
+// syncs it into site/firmware/manifest.json.
+// LANMIC_VST_VERSION: VST3 project VERSION, editor credit, and the
+// make_pkg.sh / make_installer.ps1 installer versions and file names.
+#define LANMIC_FW_VERSION "1.1.2"
+#define LANMIC_VST_VERSION "1.1.1"

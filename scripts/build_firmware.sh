@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the ESP32-S3 firmware with PlatformIO and publish the flashable bins to site/firmware,
 # which is what the web flasher (config.html -> firmware/manifest.json) serves.
-# manifest.json's "version" is synced from common/Version.h, the single source of truth,
+# manifest.json's "version" is synced from LANMIC_FW_VERSION in common/Version.h,
 # so config.html's update check never compares against a stale number.
 #
 # Usage:
@@ -35,7 +35,7 @@ else
 fi
 
 # The device reports "vMAJOR.MINOR.PATCH" from Version.h, so keep the same shape here.
-VERSION=$(sed -n 's/^#define LANMIC_VERSION "\(.*\)".*/\1/p' "$VER_H" | head -n1)
+VERSION=$(sed -n 's/^#define LANMIC_FW_VERSION "\(.*\)".*/\1/p' "$VER_H" | head -n1)
 [ -n "$VERSION" ] || { echo "错误: 未能从 $VER_H 解析出版本" >&2; exit 1; }
 case "$VERSION" in v*) ;; *) VERSION="v$VERSION" ;; esac
 

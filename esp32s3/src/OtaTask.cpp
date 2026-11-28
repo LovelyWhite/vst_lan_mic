@@ -168,7 +168,7 @@ void checkOnce(WiFiClient &sock, const uint32_t local[3]) {
 void otaBootUpdate() {
     selfCheck();
     uint32_t local[3];
-    parseVersion(LANMIC_VERSION, local);
+    parseVersion(LANMIC_FW_VERSION, local);
     WiFiClient sock;
     checkOnce(sock, local);
     // One check per boot; a missed update is picked up at the next power cycle.

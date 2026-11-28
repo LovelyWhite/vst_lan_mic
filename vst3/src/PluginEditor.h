@@ -19,7 +19,7 @@ private:
     juce::Slider gain_;
     juce::Slider buffer_; // Return only: playout target in ms.
     juce::ToggleButton enabled_{"Network enabled"};
-    juce::HyperlinkButton credit_{"@suxitech v" LANMIC_VERSION,
+    juce::HyperlinkButton credit_{"@suxitech v" LANMIC_VST_VERSION,
                                   juce::URL{"https://lan-mic.suxitech.cn/"}};
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> gainAttachment_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> bufferAttachment_;

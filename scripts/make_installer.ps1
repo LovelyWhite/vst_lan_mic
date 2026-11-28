@@ -27,11 +27,11 @@ $RepoRoot = Split-Path -Parent $ScriptDir
 $Staging = Join-Path $RepoRoot 'dist\win-staging'
 $DistDir = Join-Path $RepoRoot 'dist'
 
-# Version: parsed from common/Version.h by default.
+# Version: parsed from LANMIC_VST_VERSION in common/Version.h by default.
 if (-not $Version) {
     $verH = Join-Path $RepoRoot 'common\Version.h'
     if (Test-Path -LiteralPath $verH) {
-        $m = Select-String -LiteralPath $verH -Pattern '^\s*#define\s+LANMIC_VERSION\s+"([0-9][0-9.]*)"' | Select-Object -First 1
+        $m = Select-String -LiteralPath $verH -Pattern '^\s*#define\s+LANMIC_VST_VERSION\s+"([0-9][0-9.]*)"' | Select-Object -First 1
         if ($m) { $Version = $m.Matches[0].Groups[1].Value }
     }
 }

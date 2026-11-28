@@ -152,7 +152,7 @@ PCM 播放和采集队列位于 PSRAM；编解码器状态及编码任务静态�
 | 字段 | 含义 |
 | --- | --- |
 | `dev` / `sn` / `ses` | 设备标识 / USB 序列号 / 本次启动会话 ID |
-| `ver` | 固件版本号（单一来源 `common/Version.h`，如 `1.0.0`） |
+| `ver` | 固件版本号（`common/Version.h` 的 `LANMIC_FW_VERSION`，如 `1.0.0`） |
 | `up` | 启动至今毫秒数 |
 | `wip` / `wrssi` / `wssid` / `wgw` | 本机 IP / 信号 dBm / 已连接网络 SSID / 网关 |
 | `name` | 设备名称（配网热点名，默认等于设备标识） |
@@ -228,7 +228,7 @@ bash scripts/make_pkg.sh vst3/build-universal
 .\scripts\make_installer.ps1 .\vst3\build
 ```
 
-安装包输出到 `dist/`，版本号默认读取 `common/Version.h`，并自动复制同名包到 `site/` 供官网下载链接使用。macOS `.pkg` 安装到 `/Library/Audio/Plug-Ins/VST3`；Windows 安装器支持系统级或当前用户安装。macOS 打包脚本支持通过 `--sign` 指定安装器签名证书。
+安装包输出到 `dist/`，版本号默认读取 `common/Version.h` 的 `LANMIC_VST_VERSION`（与固件版本 `LANMIC_FW_VERSION` 各自独立递增），并自动复制同名包到 `site/` 供官网下载链接使用。macOS `.pkg` 安装到 `/Library/Audio/Plug-Ins/VST3`；Windows 安装器支持系统级或当前用户安装。macOS 打包脚本支持通过 `--sign` 指定安装器签名证书。
 
 ## 网络使用范围
 

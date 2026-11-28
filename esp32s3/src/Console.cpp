@@ -119,7 +119,7 @@ void printInfo(Print& out, const char* cmd) {
     r.field(identity);
     r.field(usbSerial);
     r.num(bootSession);
-    r.field(LANMIC_VERSION); // product version; sos::kVersion stays the wire protocol id
+    r.field(LANMIC_FW_VERSION); // firmware version; sos::kVersion stays the wire protocol id
     r.num(millis());
     if (connected) {
         r.field(WiFi.localIP().toString().c_str());
