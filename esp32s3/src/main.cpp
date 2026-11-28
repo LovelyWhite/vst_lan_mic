@@ -115,6 +115,13 @@ void setup() {
         SERIAL_PRINTF("[D] USB audio initialization failed\n");
         return;
     }
+    // Booting powered-by-host leaves the ROM USB Serial/JTAG on the bus first;
+    // Windows latches it and misses the PHY handoff to OTG (only the debug port
+    // shows). Power-first-then-connect works, so force a clean bus cycle here to
+    // make the host re-enumerate the audio device.
+    tud_disconnect();
+    delay(100);
+    tud_connect();
     pinMode(kWifiResetPin, INPUT_PULLUP);
     // Reserve the uplink decoder's contiguous internal RAM up front: after the
     // provisioning portal (WebServer, DNSServer, scans) comes and goes, the
