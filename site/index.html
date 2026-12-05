@@ -79,6 +79,14 @@
   .nav-links { margin-left: auto; display: flex; gap: 20px; font-size: 13.5px; }
   .nav-links a { color: var(--muted); }
   .nav-links a:hover { color: var(--text); text-decoration: none; }
+  .lang-toggle {
+    flex: none; align-self: center;
+    height: 26px; padding: 0 10px; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 5px;
+    background: var(--inset); color: var(--muted);
+    font: inherit; font-size: 12.5px; line-height: 1;
+  }
+  .lang-toggle:hover { color: var(--text); border-color: var(--dim); }
   @media (max-width: 760px) {
     .nav-inner { gap: 12px; padding: 0 16px; }
     .logo { flex: none; }
@@ -386,6 +394,7 @@
       <a href="#install">安装</a>
       <a href="#led">LED 状态</a>
       <a href="#faq">兼容性</a>
+      <button class="lang-toggle" type="button" data-lang-toggle>EN</button>
     </div>
   </div>
 </nav>
@@ -547,7 +556,7 @@
         <div class="step-num">STEP 2</div>
         <h3>为设备配网</h3>
         <ul>
-          <li>首次使用时，设备会创建开放热点 <code>LAN MIC-&lt;设备编号&gt;</code>，手机连接后自动弹出配网页（或访问 <code>http://192.168.4.1</code>）。</li>
+          <li data-i18n-html="step2-hotspot">首次使用时，设备会创建开放热点 <code>LAN MIC-&lt;设备编号&gt;</code>，手机连接后自动弹出配网页（或访问 <code>http://192.168.4.1</code>）。</li>
           <li>选择 2.4 GHz Wi-Fi 并输入密码，凭据保存在设备中，之后开机自动连接。</li>
           <li>需要更换网络时，<b>长按设备按键约 3 秒</b>清除凭据，重新进入配网。</li>
         </ul>
@@ -555,7 +564,7 @@
       <div class="step">
         <div class="step-num">STEP 3</div>
         <h3>安装插件</h3>
-        <p>使用<a href="#install">下方安装包</a>，双击向导式安装到 DAW 插件目录，启动 DAW 重新扫描插件即可看到 <code>LAN MIC Send</code> 和 <code>LAN MIC Return</code>。</p>
+        <p data-i18n-html="step3-install">使用<a href="#install">下方安装包</a>，双击向导式安装到 DAW 插件目录，启动 DAW 重新扫描插件即可看到 <code>LAN MIC Send</code> 和 <code>LAN MIC Return</code>。</p>
       </div>
       <div class="step">
         <div class="step-num">STEP 4</div>
@@ -698,6 +707,7 @@ document.getElementById('macFile').textContent = macFile;
 document.getElementById('winDl').href = winFile;
 document.getElementById('winFile').textContent = winFile;
 </script>
+<script src="js/i18n.js"></script>
 
 </body>
 </html>

@@ -13,7 +13,7 @@ public:
     bool connected() const { return state_.load() == State::Connected; }
     void setPreferredDevice(const juce::String&);
     juce::String preferredDevice() const;
-    juce::String status() const;
+    juce::String status(bool chinese) const;
     std::vector<Device> devices() const;
     void enqueue(const sos::OpusFrame&, uint32_t now);
     void setReceiveSampleRate(double outputRate) {

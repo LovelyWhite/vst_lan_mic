@@ -56,6 +56,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   nav .back { font-size: 14px; color: var(--muted); }
   nav .back:hover { color: var(--text); text-decoration: none; }
+  #btnLang { padding: 8px 10px; font-size: 13px; }
   /* .wrap also matches main/footer, so repeat the class; padding-block keeps its 24px sides */
   main.wrap { padding-block: 34px 64px; }
   /* some rules below set display on elements that are also toggled with hidden */
@@ -203,6 +204,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
       </button>
       <a class="back" href="index.html">← 返回产品页</a>
+      <button class="btn" type="button" id="btnLang" data-lang-toggle>EN</button>
     </div>
   </div>
 </nav>
@@ -219,7 +221,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
     </span>
     <b>还没有连接设备</b>
-    <p>把 LAN MIC 插入电脑的 USB 口，点右上角「连接设备」，在浏览器弹窗中选择 <code>LAN MIC</code>。</p>
+    <p data-i18n-html="idle-main">把 LAN MIC 插入电脑的 USB 口，点右上角「连接设备」，在浏览器弹窗中选择 <code>LAN MIC</code>。</p>
     <p class="idle-tip">列表里没有设备？拔下来重新插入一次，并使用 Chrome 或 Edge。</p>
   </div>
 
@@ -296,8 +298,13 @@
 
 <footer class="wrap">© 2026 suxitech · <a href="https://suxitech.cn">suxitech.cn</a></footer>
 
+<script src="js/i18n.js"></script>
 <script>
 'use strict';
+
+// Chinese literals below are the source language; t() swaps them for English
+// when the page language is switched (see js/i18n.js).
+const t = (s, v) => LMIC_I18N.t(s, v);
 
 // ---------- line framing: replies are one pipe-delimited line per \r\n ----------
 let buf = '';
@@ -344,6 +351,7 @@ let bannerTimer = 0;                // the toast hides itself again
 const queue = [];                   // lines waiting to be sent
 const ep = { ein: null, eout: null }; // last values known from the device
 let bufMs = null;                     // last playout target known from the device
+let lastInfo = null;                  // last info reply, re-rendered on language switch
 const ACT_IDS = ['btnSsidSet', 'btnErase', 'btnReboot', 'btnRefresh'];
 const CMD_BTN = { name: 'btnSsidSet', erase: 'btnErase', reboot: 'btnReboot' };
 const BUSY_TXT = { name: '保存中', erase: '清除中', reboot: '重启中' };
@@ -372,7 +380,7 @@ function setBusy() {
     const on = id === loadingId && busy;
     $(id).classList.toggle('loading', on);
     if (!(id in BTN_TEXT)) continue;
-    $(id).textContent = on ? BUSY_TXT[pending.cmd] || BTN_TEXT[id] : BTN_TEXT[id];
+    $(id).textContent = on ? t(BUSY_TXT[pending.cmd] || BTN_TEXT[id]) : t(BTN_TEXT[id]);
   }
   // Switches and the buffer slider apply on change, so they lock while a write is in flight.
   $('chkIn').disabled = $('chkOut').disabled = $('bufIn').disabled = busy || !connected;
@@ -382,10 +390,10 @@ function setConnected(on) {
   connected = on;
   if (!on) { port = null; reader = null; buf = ''; queue.length = 0; if (pending) { clearTimeout(pending.timer); pending = null; } $('devName').textContent = ''; fillInfo(); devVer = null; paintUpdateCard(); }
   $('statusDot').className = 'dot' + (on ? ' on' : '');
-  $('statusDot').title = on ? '已连接' : '未连接';
+  $('statusDot').title = on ? t('已连接') : t('未连接');
   $('devName').hidden = !on;
   // one button both ways: label and weight follow the connection state
-  $('btnConn').textContent = on ? '断开' : '连接设备';
+  $('btnConn').textContent = on ? t('断开') : t('连接设备');
   $('btnConn').classList.toggle('btn-primary', !on);
   $('idle').hidden = on;
   $('panels').hidden = !on;
@@ -397,12 +405,12 @@ function pump() {
   if (pending || !queue.length || !connected) return;
   const line = queue.shift();
   if (line.length > 63) {           // shortcut: the device accepts at most 63 chars per line
-    banner('err', '内容过长，请缩短后重试');
+    banner('err', t('内容过长，请缩短后重试'));
     setBusy();
     return;
   }
   const cmd = line.split(' ')[0];
-  pending = { cmd, timer: setTimeout(() => settle({ cmd, err: '设备无响应，请确认设备已插入本机 USB 口', restart: false, f: [] }), 15000) };
+  pending = { cmd, timer: setTimeout(() => settle({ cmd, err: t('设备无响应，请确认设备已插入本机 USB 口'), restart: false, f: [] }), 15000) };
   setBusy();
   tx(line);
 }
@@ -413,7 +421,7 @@ async function tx(line) {
     w = port.writable.getWriter();
     await w.write(new TextEncoder().encode(line + '\n'));
   } catch (e) {
-    if (pending && pending.cmd === line.split(' ')[0]) settle({ cmd: pending.cmd, err: '发送失败，请重新连接设备', restart: false, f: [] });
+    if (pending && pending.cmd === line.split(' ')[0]) settle({ cmd: pending.cmd, err: t('发送失败，请重新连接设备'), restart: false, f: [] });
   } finally {
     if (w) w.releaseLock();
   }
@@ -461,21 +469,22 @@ function fillInfo(obj) {
     for (const k of GROUPS[g]) {
       let v = '—';
       if (obj && k in obj) v = UNITS[k] ? obj[k] + ' ' + UNITS[k] : obj[k];
-      const t = esc(v);
-      rows.push(`<div class="kv"><span>${LABELS[k]}</span><b${v === '—' ? ' class="ph"' : ''} title="${t}">${t}</b></div>`);
+      const t2 = esc(v);
+      rows.push(`<div class="kv"><span>${esc(t(LABELS[k]))}</span><b${v === '—' ? ' class="ph"' : ''} title="${t2}">${t2}</b></div>`);
     }
-    parts.push(`<div class="grp"><div class="gt">${g}</div><div class="kvs">${rows.join('')}</div></div>`);
+    parts.push(`<div class="grp"><div class="gt">${esc(t(g))}</div><div class="kvs">${rows.join('')}</div></div>`);
   }
   $('infoGrid').innerHTML = parts.join('');
 }
 
 function render(r) {
   const cmd = r.cmd || '';
-  if (r.err != null) { banner('err', (ACTS[cmd] || '操作') + '失败：' + r.err); return; }
+  if (r.err != null) { banner('err', t(ACTS[cmd] || '操作') + t('失败：') + r.err); return; }
   if (cmd === 'info') {
     const obj = {};
     INFO_KEYS.forEach((k, i) => { if (r.f[i]) obj[k] = r.f[i]; }); // empty fields stay hidden
     obj.ein = r.f[10] === '1'; obj.eout = r.f[11] === '1';
+    lastInfo = obj;
     fillInfo(obj);
     $('devName').textContent = r.f[9] || r.f[0] || ''; // the card shows the display name
     $('ssidIn').value = r.f[9] || '';
@@ -485,38 +494,38 @@ function render(r) {
     bufMs = r.f[12] ? Number(r.f[12]) : null; // old firmware has no buf field
     if (bufMs !== null) $('bufIn').value = bufMs;
     paintBuf();
-    banner('ok', '设备信息已更新');
+    banner('ok', t('设备信息已更新'));
     return;
   }
   if (cmd === 'name') {
     $('ssidIn').value = r.f[0] || '';
     $('devName').textContent = r.f[0] || '';
-    banner(r.restart ? 'warn' : 'ok', r.restart ? '设备名称已保存，插件端立即生效，热点名称点击「重启设备」后生效' : '当前设备名称：' + (r.f[0] || ''));
+    banner(r.restart ? 'warn' : 'ok', r.restart ? t('设备名称已保存，插件端立即生效，热点名称点击「重启设备」后生效') : t('当前设备名称：{v}', { v: r.f[0] || '' }));
     return;
   }
   if (cmd === 'epin' || cmd === 'epout') {
     const k = cmd === 'epin' ? 'ein' : 'eout';
     ep[k] = r.f[0] === '1';
     $('chkIn').checked = ep.ein; $('chkOut').checked = ep.eout;
-    banner('ok', ACTS[cmd] + '已' + (ep[k] ? '开启' : '关闭') + (r.restart ? '，重启后生效' : ''));
+    banner('ok', t(ACTS[cmd]) + t(ep[k] ? '已开启' : '已关闭') + (r.restart ? t('，重启后生效') : ''));
     return;
   }
   if (cmd === 'buf') {
     bufMs = Number(r.f[0]);
     $('bufIn').value = bufMs;
     paintBuf();
-    banner('ok', '播放缓冲已设为 ' + r.f[0] + ' ms，立即生效');
+    banner('ok', t('播放缓冲已设为 {v} ms，立即生效', { v: r.f[0] }));
     return;
   }
-  if (cmd === 'erase') { banner('warn', '已清除 WiFi 凭据，点击「重启设备」后设备重新进入配网'); return; }
-  if (cmd === 'reboot') { banner('ok', '设备正在重启，稍后请重新连接'); return; }
+  if (cmd === 'erase') { banner('warn', t('已清除 WiFi 凭据，点击「重启设备」后设备重新进入配网')); return; }
+  if (cmd === 'reboot') { banner('ok', t('设备正在重启，稍后请重新连接')); return; }
 }
 
 // Everything after a successful port.open(): shared by the manual picker and
 // the silent auto-reconnect below, which differ only in how the port is found.
 function afterOpen() {
   setConnected(true);
-  banner('ok', '已连接，正在获取设备信息…');
+  banner('ok', t('已连接，正在获取设备信息…'));
   reader = port.readable.getReader();
   const dec = new TextDecoder();
   (async () => {
@@ -566,7 +575,7 @@ async function pickPort(filters) {
 })();
 
 async function connect() {
-  if (!await serialApi) { banner('err', '当前浏览器不支持 Web Serial 与 WebUSB，无法与设备通信，请使用 Chrome 或 Edge'); return; }
+  if (!await serialApi) { banner('err', t('当前浏览器不支持 Web Serial 与 WebUSB，无法与设备通信，请使用 Chrome 或 Edge')); return; }
   try {
     // The manual path always opens the picker: a stale grant from an unplugged
     // device must not hide the list of devices. The filter narrows the list to
@@ -576,7 +585,7 @@ async function connect() {
     afterOpen();
   } catch (e) {
     // a cancel from the chooser is not an error worth a banner
-    if (e.name !== 'NotFoundError') banner('err', '连接失败：' + (e.message || '请重新插入设备后再试一次'));
+    if (e.name !== 'NotFoundError') banner('err', t('连接失败：') + (e.message || t('请重新插入设备后再试一次')));
     setConnected(false);
   }
 }
@@ -633,7 +642,7 @@ $('btnSsidSet').onclick = () => {
   // The limit is 32 UTF-8 bytes (a CJK name costs 3 bytes per character), so
   // maxlength alone is not enough; internal spaces are allowed, empty is not.
   if (!v || v.includes('|') || new TextEncoder().encode(v).length > 32) {
-    banner('err', '设备名称请填 1–32 字节（中文按 3 字节计），不能为空或只含空格，不要包含 |');
+    banner('err', t('设备名称请填 1–32 字节（中文按 3 字节计），不能为空或只含空格，不要包含 |'));
     return;
   }
   send('name ' + v);
@@ -642,20 +651,20 @@ $('btnSsidSet').onclick = () => {
 // The label tracks the thumb while dragging; the command goes out on release.
 $('bufIn').oninput = () => { $('bufVal').textContent = $('bufIn').value + ' ms'; $('bufVal').classList.remove('ph'); };
 $('bufIn').onchange = () => {
-  if (bufMs === null) { banner('warn', '正在获取设备状态，请稍候'); paintBuf(); return; }
+  if (bufMs === null) { banner('warn', t('正在获取设备状态，请稍候')); paintBuf(); return; }
   const v = Number($('bufIn').value);
   if (v !== bufMs) send('buf ' + v); else paintBuf();
 };
 // A switch flip writes right away; the device state arrives with info, so a flip before that is ignored.
 function applyEp() {
-  if (ep.ein === null || ep.eout === null) { banner('warn', '正在获取设备状态，请稍候'); return; }
+  if (ep.ein === null || ep.eout === null) { banner('warn', t('正在获取设备状态，请稍候')); return; }
   if (ep.ein !== $('chkIn').checked) send('epin ' + ($('chkIn').checked ? 1 : 0));
   if (ep.eout !== $('chkOut').checked) send('epout ' + ($('chkOut').checked ? 1 : 0));
 }
 $('chkIn').onchange = applyEp;
 $('chkOut').onchange = applyEp;
-$('btnErase').onclick = () => { if (confirm('清除后当前网络连接会立即断开，设备名称与音频通道不受影响。确定清除设备保存的 WiFi 名称和密码？')) send('erase'); };
-$('btnReboot').onclick = () => { if (confirm('立即重启设备？')) send('reboot'); };
+$('btnErase').onclick = () => { if (confirm(t('清除后当前网络连接会立即断开，设备名称与音频通道不受影响。确定清除设备保存的 WiFi 名称和密码？'))) send('erase'); };
+$('btnReboot').onclick = () => { if (confirm(t('立即重启设备？'))) send('reboot'); };
 // "更新设备固件" gate: compare the version published in firmware/manifest.json with the
 // one the device reports in its info reply; both are MAJOR.MINOR.PATCH (Version.h),
 // with an optional "v" prefix, which cmpVer strips before comparing.
@@ -672,9 +681,9 @@ function paintUpdateCard() {
   const known = !!(siteVer && devVer);
   const newer = known && cmpVer(siteVer, devVer) > 0;
   $('flashArea').hidden = known && !newer;
-  $('updateTip').textContent = !known ? '连接设备后自动检查版本是否有新固件'
-    : newer ? '发现新版本 ' + siteVer + '（设备当前 ' + devVer + '），可按下方步骤更新'
-    : '当前已是最新版本 ' + devVer;
+  $('updateTip').textContent = !known ? t('连接设备后自动检查版本是否有新固件')
+    : newer ? t('发现新版本 {v}（设备当前 {d}），可按下方步骤更新', { v: siteVer, d: devVer })
+    : t('当前已是最新版本 {v}', { v: devVer });
 }
 // self-check for the comparator: numeric, not lexical, v prefix tolerated
 (() => {
@@ -706,10 +715,10 @@ const buildFileArray = (parts, buffers) => parts.map((p, i) => ({ data: buffers[
 })();
 $('btnFlash').onclick = async () => {
   if (!await serialApi) { // native serial or the WebUSB polyfill both work for esptool-js
-    banner('err', '当前浏览器无法更新固件：请使用 Android/PC/MacOS Chrome 或 Edge');
+    banner('err', t('当前浏览器无法更新固件：请使用 Android/PC/MacOS Chrome 或 Edge'));
     return;
   }
-  if (!flashParts) { banner('err', '无法读取 firmware/manifest.json'); return; }
+  if (!flashParts) { banner('err', t('无法读取 firmware/manifest.json')); return; }
   if (connected) await disconnect();
   flashingNow = true;
   $('btnFlash').disabled = true;
@@ -728,13 +737,13 @@ $('btnFlash').onclick = async () => {
       transport, baudrate: 921600,
       terminal: { clean: () => {}, writeLine: () => {}, write: () => {} }, // esptool's own output stays hidden
     });
-    say('连接设备…');
+    say(t('连接设备…'));
     await esp.main(); // reset+sync, detect chip, load stub (stub is what enables compress)
-    say('下载固件…');
+    say(t('下载固件…'));
     const buffers = [];
     for (const p of flashParts) {
       const r = await fetch('firmware/' + p.path);
-      if (!r.ok) throw new Error('下载 ' + p.path + ' 失败（HTTP ' + r.status + '）');
+      if (!r.ok) throw new Error(t('下载 {p} 失败（HTTP {s}）', { p: p.path, s: r.status }));
       buffers.push(new Uint8Array(await r.arrayBuffer()));
     }
     await esp.writeFlash({
@@ -744,7 +753,7 @@ $('btnFlash').onclick = async () => {
       reportProgress: (i, written, total) => {
         const pct = total ? (written / total) * 100 : 100; // per-file bar; total is the compressed size
         setBar(pct);
-        say('写入 ' + flashParts[i].path + ' · ' + Math.round(pct) + '%');
+        say(t('写入 {p} · {n}%', { p: flashParts[i].path, n: Math.round(pct) }));
       },
     });
     // after: watchdog-reset — esptool's ESP32S3ROM.watchdog_reset(). Native USB (GPIO19/20)
@@ -759,9 +768,9 @@ $('btnFlash').onclick = async () => {
     } catch {
       await esp.after('hard_reset'); // non-S3 boards with real RTS wiring
     }
-    banner('ok', '固件更新完成');
+    banner('ok', t('固件更新完成'));
   } catch (err) {
-    banner('err', '固件更新失败：' + (err && err.message ? err.message : String(err)));
+    banner('err', t('固件更新失败：') + (err && err.message ? err.message : String(err)));
   } finally {
     prog.hidden = true;
     if (transport) { try { await transport.disconnect(); } catch { /* port already closed */ } }
@@ -769,6 +778,15 @@ $('btnFlash').onclick = async () => {
     $('btnFlash').disabled = false;
     autoConnect(); // the device is back in normal mode: take the port again
   }
+};
+// Re-render the runtime-dependent texts when the page language flips.
+LMIC_I18N.onChange = () => {
+  $('banner').className = '';  // a toast in the old language would go stale
+  fillInfo(lastInfo);
+  paintUpdateCard();
+  setBusy();
+  $('btnConn').textContent = connected ? t('断开') : t('连接设备');
+  $('statusDot').title = connected ? t('已连接') : t('未连接');
 };
 fillInfo();
 (async () => {

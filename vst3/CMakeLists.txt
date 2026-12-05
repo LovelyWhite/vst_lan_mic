@@ -68,6 +68,11 @@ function(add_bridge_plugin target code sending product_name bundle_id)
         VST3_CATEGORIES ${sos_vst3_categories})
     target_sources(${target} PRIVATE
         src/PluginProcessor.cpp src/PluginEditor.cpp src/Transport.cpp)
+    if(MSVC)
+        # The Chinese UI literals are UTF-8; without this MSVC reads them as the
+        # system code page and the editor shows mojibake.
+        target_compile_options(${target} PRIVATE /utf-8)
+    endif()
     target_include_directories(${target} PRIVATE src ../common)
     target_compile_definitions(${target} PUBLIC
         SOS_SENDING=${sending}

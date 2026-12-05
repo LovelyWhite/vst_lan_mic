@@ -10,11 +10,14 @@ public:
     void resized() override;
 private:
     void timerCallback() override;
+    void setLanguage(bool chinese);
     // Declared first: the popup menu and tooltips keep pointing at it while the
     // child components are being torn down.
     juce::LookAndFeel_V4 skin_;
     BridgeProcessor& processor_;
     juce::Label title_, direction_, deviceLabel_, gainLabel_, bufferLabel_, status_;
+    juce::ComboBox language_;
+    bool chinese_ = true;
     juce::ComboBox device_;
     juce::Slider gain_;
     juce::Slider buffer_; // Return only: playout target in ms.

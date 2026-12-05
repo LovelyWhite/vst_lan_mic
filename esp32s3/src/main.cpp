@@ -15,6 +15,7 @@
 #include "DeviceIdentity.h"
 #include "NetworkTask.h"
 #include "OtaTask.h"
+#include "PortalI18n.h"
 #include "Serial.h"
 #include "Status.h"
 #include "UsbAudio.h"
@@ -136,6 +137,8 @@ void setup() {
     wifiManager.setConfigPortalTimeout(0);
     wifiManager.setShowInfoUpdate(false);
     wifiManager.setTitle("LAN MIC");
+    // Chinese by default, with an EN/中文 toggle; see PortalI18n.h.
+    wifiManager.setCustomHeadElement(kPortalI18nHead);
     wifiManager.setAPCallback([](WiFiManager*) {
         statusConfigPortalActive.store(true, std::memory_order_relaxed);
     });

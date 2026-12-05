@@ -1,6 +1,12 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+namespace {
+// juce::String(const char*) decodes as ASCII and mangles bytes above 127, so
+// the Chinese literals must be passed as UTF-8 explicitly.
+juce::String utf8(const char* text) { return juce::String::fromUTF8(text); }
+} // namespace
+
 juce::AudioProcessorValueTreeState::ParameterLayout BridgeProcessor::makeParameters() {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
     layout.add(std::make_unique<juce::AudioParameterBool>(
@@ -190,14 +196,20 @@ void BridgeProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juc
 }
 
 juce::String BridgeProcessor::displayStatus() const {
-    if (offline_.load()) return "Offline export: network audio is disabled";
-    if (enabledParam_->load() < 0.5f) return "Network disabled";
-    auto status = network.status();
+    const bool chinese = uiChinese_.load(std::memory_order_relaxed);
+    if (offline_.load())
+        return chinese ? utf8("离线导出：网络音频已禁用")
+                       : "Offline export: network audio is disabled";
+    if (enabledParam_->load() < 0.5f)
+        return chinese ? utf8("网络已禁用") : "Network disabled";
+    auto status = network.status(chinese);
     const auto rate = dawSampleRateHz_.load();
     if (rate != sos::kSampleRate) {
         status += sending
-            ? " | Resampling " + juce::String(rate) + " -> 48000 Hz"
-            : " | Resampling 48000 -> " + juce::String(rate) + " Hz";
+            ? (chinese ? utf8(" | 重采样 ") + juce::String(rate) + utf8(" -> 48000 Hz")
+                       : " | Resampling " + juce::String(rate) + " -> 48000 Hz")
+            : (chinese ? utf8(" | 重采样 48000 -> ") + juce::String(rate) + utf8(" Hz")
+                       : " | Resampling 48000 -> " + juce::String(rate) + " Hz");
     }
     return status;
 }

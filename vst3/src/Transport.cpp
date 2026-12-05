@@ -23,6 +23,9 @@ constexpr uint32_t kMaxOutgoingAgeMs = 300;
 constexpr uint32_t kMaxOutgoingBacklogFrames = 32;
 constexpr uint32_t kSendCatchupIntervalMs = 6;
 constexpr int kMaxSendFramesPerLoop = 1;
+// juce::String(const char*) decodes as ASCII and mangles bytes above 127, so
+// the Chinese literals must be passed as UTF-8 explicitly.
+juce::String utf8(const char* text) { return juce::String::fromUTF8(text); }
 }
 
 Transport::Transport(bool sending)
@@ -56,17 +59,26 @@ std::vector<Transport::Device> Transport::devices() const {
     return devices_;
 }
 
-juce::String Transport::status() const {
+juce::String Transport::status(bool chinese) const {
     juce::String text;
     switch (state_.load()) {
         case State::Searching:
-            text = "Searching on " + juce::String(discoveryInterfaces_.load())
-                 + " IPv4 interface(s)";
+            text = chinese
+                ? utf8("正在 ") + juce::String(discoveryInterfaces_.load())
+                      + utf8(" 个 IPv4 接口上搜索")
+                : "Searching on " + juce::String(discoveryInterfaces_.load())
+                      + " IPv4 interface(s)";
             break;
-        case State::Connecting: text = "Connecting"; break;
-        case State::Connected: text = "Connected"; break;
-        case State::Busy: text = "Device direction is in use by another instance"; break;
-        case State::SocketError: text = "UDP socket error; retrying"; break;
+        case State::Connecting: text = chinese ? utf8("连接中") : "Connecting"; break;
+        case State::Connected: text = chinese ? utf8("已连接") : "Connected"; break;
+        case State::Busy:
+            text = chinese ? utf8("设备方向正被另一个实例占用")
+                           : "Device direction is in use by another instance";
+            break;
+        case State::SocketError:
+            text = chinese ? utf8("UDP 套接字错误，正在重试")
+                           : "UDP socket error; retrying";
+            break;
     }
     const juce::ScopedLock lock(settingsLock_);
     if (selected_.isNotEmpty()) text += " | " + selected_;

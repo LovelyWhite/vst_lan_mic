@@ -27,6 +27,10 @@ const juce::Colour kBorder{0xff2d3b46};
 const juce::Colour kAccent{0xff45cbb7};
 const juce::Colour kText{0xffe9eff3};
 const juce::Colour kMuted{0xff8ea2ad};
+
+// juce::String(const char*) decodes as ASCII and mangles bytes above 127, so
+// the Chinese literals must be passed as UTF-8 explicitly.
+juce::String utf8(const char* text) { return juce::String::fromUTF8(text); }
 } // namespace
 
 BridgeEditor::BridgeEditor(BridgeProcessor& processor)
@@ -45,13 +49,8 @@ BridgeEditor::BridgeEditor(BridgeProcessor& processor)
     title_.setText(processor.getName(), juce::dontSendNotification);
     title_.setFont(juce::FontOptions(26.0f, juce::Font::bold));
     title_.setColour(juce::Label::textColourId, kText);
-    direction_.setText(BridgeProcessor::sending ? "DAW -> net -> Lan mic"
-                                                : "Lan mic playback -> net -> DAW",
-                       juce::dontSendNotification);
     direction_.setFont(juce::FontOptions(13.0f));
     direction_.setColour(juce::Label::textColourId, kMuted);
-    deviceLabel_.setText("Device", juce::dontSendNotification);
-    gainLabel_.setText("Network gain", juce::dontSendNotification);
     for (auto* label : {&deviceLabel_, &gainLabel_}) {
         label->setFont(juce::FontOptions(13.0f));
         label->setColour(juce::Label::textColourId, kMuted);
@@ -65,7 +64,19 @@ BridgeEditor::BridgeEditor(BridgeProcessor& processor)
     device_.setColour(juce::ComboBox::outlineColourId, kBorder);
     device_.setColour(juce::ComboBox::buttonColourId, kBorder);
     device_.setColour(juce::ComboBox::arrowColourId, kAccent);
-    device_.setTitle("Device");
+
+    language_.addItem(utf8("中文"), 1);
+    language_.addItem("English", 2);
+    language_.setColour(juce::ComboBox::backgroundColourId, kPanel);
+    language_.setColour(juce::ComboBox::textColourId, kText);
+    language_.setColour(juce::ComboBox::outlineColourId, kBorder);
+    language_.setColour(juce::ComboBox::buttonColourId, kBorder);
+    language_.setColour(juce::ComboBox::arrowColourId, kAccent);
+    language_.onChange = [this] {
+        const bool chinese = language_.getSelectedId() == 1;
+        processor_.parameters.state.setProperty("uiLanguage", chinese ? "zh" : "en", nullptr);
+        setLanguage(chinese);
+    };
 
     const auto styleSlider = [](juce::Slider& slider, const char* title, const char* suffix) {
         slider.setSliderStyle(juce::Slider::LinearHorizontal);
@@ -92,6 +103,7 @@ BridgeEditor::BridgeEditor(BridgeProcessor& processor)
                             &gainLabel_, &status_})
         addAndMakeVisible(component);
     addAndMakeVisible(device_);
+    addAndMakeVisible(language_);
     addAndMakeVisible(gain_);
     addAndMakeVisible(enabled_);
     addAndMakeVisible(credit_);
@@ -101,7 +113,6 @@ BridgeEditor::BridgeEditor(BridgeProcessor& processor)
     enabledAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
         processor.parameters, "enabled", enabled_);
     if constexpr (!BridgeProcessor::sending) {
-        bufferLabel_.setText("Buffer target", juce::dontSendNotification);
         bufferLabel_.setFont(juce::FontOptions(13.0f));
         bufferLabel_.setColour(juce::Label::textColourId, kMuted);
         styleSlider(buffer_, "Buffer target", " ms");
@@ -116,7 +127,8 @@ BridgeEditor::BridgeEditor(BridgeProcessor& processor)
                                                  ? deviceIds_[index] : juce::String{});
     };
     setSize(kWidth, kBaseHeight + kFooterBlock);
-    timerCallback();
+    // Language is a UI preference, persisted in the plugin state, defaulting to Chinese.
+    setLanguage(processor.parameters.state.getProperty("uiLanguage", "zh").toString() != "en");
     startTimerHz(4);
 }
 
@@ -142,6 +154,7 @@ void BridgeEditor::paint(juce::Graphics& g) {
 void BridgeEditor::resized() {
     auto area = getLocalBounds().reduced(kMargin);
     auto titleRow = area.removeFromTop(kTitleHeight);
+    language_.setBounds(titleRow.removeFromRight(104));
     title_.setBounds(titleRow);
     direction_.setBounds(area.removeFromTop(kDirectionHeight));
     area.removeFromTop(kHeaderGap);
@@ -171,6 +184,32 @@ void BridgeEditor::resized() {
     credit_.setBounds(area.removeFromTop(kFooterHeight).removeFromRight(creditWidth));
 }
 
+void BridgeEditor::setLanguage(bool chinese) {
+    chinese_ = chinese;
+    processor_.setUiLanguage(chinese);
+    direction_.setText(utf8(BridgeProcessor::sending
+                           ? (chinese ? "DAW -> 网络 -> LAN MIC" : "DAW -> net -> Lan mic")
+                           : (chinese ? "LAN MIC 播放 -> 网络 -> DAW"
+                                      : "Lan mic playback -> net -> DAW")),
+                       juce::dontSendNotification);
+    deviceLabel_.setText(utf8(chinese ? "设备" : "Device"), juce::dontSendNotification);
+    gainLabel_.setText(utf8(chinese ? "网络增益" : "Network gain"), juce::dontSendNotification);
+    device_.setTitle(utf8(chinese ? "设备" : "Device"));
+    gain_.setTitle(utf8(chinese ? "网络增益" : "Network gain"));
+    language_.setTitle(utf8(chinese ? "语言" : "Language"));
+    enabled_.setButtonText(utf8(chinese ? "启用网络" : "Network enabled"));
+    if constexpr (!BridgeProcessor::sending) {
+        bufferLabel_.setText(utf8(chinese ? "缓冲目标" : "Buffer target"),
+                             juce::dontSendNotification);
+        buffer_.setTitle(utf8(chinese ? "缓冲目标" : "Buffer target"));
+    }
+    language_.setSelectedId(chinese ? 1 : 2, juce::dontSendNotification);
+    // Drop the cached list so the automatic entry is rebuilt with the new wording.
+    deviceIds_ = {};
+    deviceNames_ = {};
+    timerCallback();
+}
+
 void BridgeEditor::timerCallback() {
     const auto selected = processor_.network.preferredDevice();
     auto discovered = processor_.network.devices();
@@ -190,7 +229,8 @@ void BridgeEditor::timerCallback() {
         deviceIds_ = ids;
         deviceNames_ = names;
         device_.clear(juce::dontSendNotification);
-        device_.addItem("Automatic (first discovered device)", 1);
+        device_.addItem(utf8(chinese_ ? "自动（首个发现的设备）"
+                                     : "Automatic (first discovered device)"), 1);
         for (int i = 0; i < deviceNames_.size(); ++i) device_.addItem(deviceNames_[i], i + 2);
     }
     device_.setSelectedId(selected.isEmpty() ? 1 : deviceIds_.indexOf(selected) + 2,

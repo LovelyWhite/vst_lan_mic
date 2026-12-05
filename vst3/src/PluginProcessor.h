@@ -31,6 +31,7 @@ public:
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*, int) override;
     juce::String displayStatus() const;
+    void setUiLanguage(bool chinese) { uiChinese_.store(chinese, std::memory_order_relaxed); }
 
     juce::AudioProcessorValueTreeState parameters;
     Transport network{sending};
@@ -45,6 +46,7 @@ private:
     std::atomic<float>* enabledParam_ = nullptr;
     std::atomic<float>* bufferMsParam_ = nullptr; // Return only.
     std::atomic<bool> offline_{false};
+    std::atomic<bool> uiChinese_{true};
     std::atomic<uint32_t> dawSampleRateHz_{sos::kSampleRate};
     juce::SmoothedValue<float> gain_;
     sos::OpusFrame pending_{};
