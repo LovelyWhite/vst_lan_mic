@@ -1,6 +1,6 @@
 {
   "name": "LAN MIC",
-  "version": "v1.1.2",
+  "version": "v1.1.3",
   "builds": [
     {
       "chipFamily": "ESP32-S3",

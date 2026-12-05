@@ -6,7 +6,13 @@
 // (the default) and adds an EN/中文 toggle persisted in localStorage.
 const char kPortalI18nHead[] PROGMEM = R"PORTAL(
 <style>
-#lmLang{position:fixed;top:10px;right:12px;z-index:99;width:auto;margin:0;padding:6px 12px;border:1px solid #1fa3ec;border-radius:.3rem;background:#fff;color:#1fa3ec;font:inherit;font-size:.9em;cursor:pointer}
+html{scrollbar-gutter:stable both-edges}
+/* Stock WiFiManager centers a shrink-to-fit inline-block, which leaves the
+   side margins up to the content width. Center a real block column instead so
+   the left and right margins always match. */
+.wrap{display:block;margin:10px auto;padding:5px 14px}
+.lmRow{padding:0;margin:0 0 6px;text-align:right}
+#lmLang{display:inline-block;width:auto;margin:0;padding:5px 12px;border:1px solid #1fa3ec;border-radius:.3rem;background:#fff;color:#1fa3ec;font:inherit;font-size:.9em;cursor:pointer}
 #lmLang:hover{background:#1fa3ec;color:#fff}
 </style>
 <script>
@@ -97,7 +103,13 @@ const char kPortalI18nHead[] PROGMEM = R"PORTAL(
       try{localStorage.setItem(K,l==='zh'?'en':'zh')}catch(e){}
       apply();
     };
-    document.body.appendChild(b);
+    // Keep the toggle inside the content column so it shares the same margins
+    // instead of sitting on the viewport edge.
+    var row=document.createElement('div');
+    row.className='lmRow';
+    row.appendChild(b);
+    var host=document.querySelector('.wrap')||document.body;
+    host.insertBefore(row,host.firstChild);
     apply();
   }
   if(document.body)setup();else document.addEventListener('DOMContentLoaded',setup);
